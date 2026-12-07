@@ -1,20 +1,19 @@
 -- Esquema de Raíz Nutrición. Escrito para SQLite (demo) y fácil de pasar a PostgreSQL.
--- Cada tabla corresponde a algo que hoy vive en el objeto "state" del Store.
 
 CREATE TABLE usuarios (
   id             TEXT PRIMARY KEY,
   rol            TEXT NOT NULL CHECK (rol IN ('paciente','profesional','recepcion')),
   nombre         TEXT NOT NULL,
   email          TEXT NOT NULL UNIQUE,
-  clave_hash     TEXT NOT NULL,            -- nunca la clave en texto plano
-  hc             TEXT UNIQUE,              -- historia clínica, solo pacientes
+  clave_hash     TEXT NOT NULL,
+  hc             TEXT UNIQUE,
   dni            TEXT UNIQUE,
   tel            TEXT,
   nacimiento     TEXT,
   obra_social    TEXT,
   nro_afiliado   TEXT,
-  prof_asignado  INTEGER,                  -- índice del profesional de cabecera
-  prof_index     INTEGER                   -- solo profesionales: su lugar en PROFS
+  prof_asignado  INTEGER,
+  prof_index     INTEGER
 );
 CREATE INDEX idx_usuarios_nombre ON usuarios (nombre);
 CREATE INDEX idx_usuarios_rol    ON usuarios (rol);
@@ -23,7 +22,7 @@ CREATE TABLE turnos (
   id         TEXT PRIMARY KEY,
   uid        TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
   prof       INTEGER NOT NULL,
-  fecha      TEXT NOT NULL,                -- AAAA-MM-DD
+  fecha      TEXT NOT NULL,
   hora       TEXT NOT NULL,
   modalidad  TEXT NOT NULL CHECK (modalidad IN ('Presencial','Online')),
   cobertura  TEXT,
@@ -32,8 +31,6 @@ CREATE TABLE turnos (
              CHECK (estado IN ('confirmado','en_espera','en_consultorio','atendido','ausente','cancelado')),
   llegada    TEXT
 );
--- La base impide dos turnos en el mismo horario con el mismo profesional,
--- aunque dos personas lo pidan en el mismo segundo. Los cancelados no cuentan.
 CREATE UNIQUE INDEX uq_turno_horario ON turnos (prof, fecha, hora) WHERE estado <> 'cancelado';
 CREATE INDEX idx_turnos_fecha ON turnos (fecha, prof);
 CREATE INDEX idx_turnos_uid   ON turnos (uid);
@@ -51,13 +48,15 @@ CREATE TABLE boletas (
   uid             TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
   prof            INTEGER,
   concepto        TEXT NOT NULL,
-  monto           INTEGER NOT NULL CHECK (monto > 0),
+  cobertura       TEXT,
+  bono            TEXT,
+  monto           INTEGER NOT NULL CHECK (monto >= 0),
   fecha           TEXT NOT NULL,
   estado          TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','aprobada','rechazada')),
   motivo_rechazo  TEXT,
-  archivo         TEXT,                    -- nombre original
+  archivo         TEXT,
   mime            TEXT,
-  adjunto         TEXT                     -- DEMO: la imagen en base64. En producción: ruta a almacenamiento de archivos
+  adjunto         TEXT
 );
 CREATE INDEX idx_boletas_uid    ON boletas (uid);
 CREATE INDEX idx_boletas_estado ON boletas (estado);
@@ -80,7 +79,6 @@ CREATE TABLE mediciones (
 );
 CREATE INDEX idx_mediciones_uid ON mediciones (uid, fecha);
 
--- Notas que solo ven los profesionales (el paciente y recepción no las reciben).
 CREATE TABLE notas_privadas (
   id          TEXT PRIMARY KEY,
   uid         TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
