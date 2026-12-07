@@ -8,6 +8,8 @@ from urllib.parse import urlparse, parse_qs
 
 DB = os.environ.get("DB_PATH", "clinica.db")
 PORT = int(os.environ.get("PORT", "8765"))
+# En tu compu escucha solo en 127.0.0.1. En un hosting (Render pone RENDER=true) tiene que escuchar en 0.0.0.0.
+HOST = os.environ.get("HOST", "0.0.0.0" if os.environ.get("RENDER") else "127.0.0.1")
 SESIONES = {}  # token -> (usuario_id, rol). En producción: tabla con vencimiento.
 
 
@@ -298,5 +300,5 @@ def iniciar_db():
 
 if __name__ == "__main__":
     iniciar_db()
-    print(f"Servidor en http://localhost:{PORT}  (base: {DB})")
-    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
+    print(f"Servidor en http://localhost:{PORT}  (escucha en {HOST}, base: {DB})", flush=True)
+    ThreadingHTTPServer((HOST, PORT), H).serve_forever()
